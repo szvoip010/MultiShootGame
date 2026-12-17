@@ -39,6 +39,8 @@ protected:
 
 	void MoveRight(float Value);
 
+	void PlayMovementCameraShake();
+
 	UFUNCTION(BlueprintCallable)
 	void BeginFastRun();
 
@@ -388,6 +390,8 @@ protected:
 	bool bShowSight = false;
 
 	bool bFired = false;
+
+	float MovementShakeCooldown = 0.f;
 
 	UPROPERTY(Replicated, BlueprintReadOnly)
 	bool bFastRun = false;

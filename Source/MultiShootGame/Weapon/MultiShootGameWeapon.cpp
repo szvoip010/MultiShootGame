@@ -6,7 +6,7 @@
 #include "MultiShootGame/Character/MultiShootGameCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMathLibrary.h"
-#include "MultiShootGame/GameMode/MultiShootGameGameMode.h"
+#include "MultiShootGame/GameMode/AuthorityFire.h"
 #include "MultiShootGame/SaveGame/ChooseWeaponSaveGame.h"
 #include "Particles/ParticleSystemComponent.h"
 #include "Net/UnrealNetwork.h"
@@ -31,34 +31,40 @@ void AMultiShootGameWeapon::BeginPlay()
 	Super::BeginPlay();
 
 	AMultiShootGameCharacter* Character = Cast<AMultiShootGameCharacter>(GetOwner());
-	if (Character->IsLocallyControlled())
+	if (Character && Character->IsLocallyControlled())
 	{
 		const UChooseWeaponSaveGame* SaveGame = Cast<UChooseWeaponSaveGame>(
 			UGameplayStatics::LoadGameFromSlot(TEXT("ChooseWeapon"), 0));
 		if (SaveGame)
 		{
 			TArray<FWeaponInfo> WeaponInfoList;
+			int32 WeaponIndex = INDEX_NONE;
 			switch (CurrentWeaponMode)
 			{
 			case EWeaponMode::MainWeapon:
 				WeaponInfoList = SaveGame->MainWeaponList;
-				WeaponInfo = WeaponInfoList[SaveGame->MainWeaponIndex];
+				WeaponIndex = SaveGame->MainWeaponIndex;
 				break;
 			case EWeaponMode::SecondWeapon:
 				WeaponInfoList = SaveGame->SecondWeaponList;
-				WeaponInfo = WeaponInfoList[SaveGame->SecondWeaponIndex];
+				WeaponIndex = SaveGame->SecondWeaponIndex;
 				break;
 			case EWeaponMode::ThirdWeapon:
 				WeaponInfoList = SaveGame->ThirdWeaponList;
-				WeaponInfo = WeaponInfoList[SaveGame->ThirdWeaponIndex];
+				WeaponIndex = SaveGame->ThirdWeaponIndex;
 				break;
+			}
+
+			if (WeaponInfoList.IsValidIndex(WeaponIndex))
+			{
+				WeaponInfo = WeaponInfoList[WeaponIndex];
 			}
 		}
 
 		bInitializeReady = true;
 	}
 
-	TimeBetweenShots = 60.0f / WeaponInfo.RateOfFire;
+	TimeBetweenShots = WeaponInfo.RateOfFire > 1.f ? 60.f / WeaponInfo.RateOfFire : 0.5f;
 }
 
 void AMultiShootGameWeapon::Fire()
@@ -72,7 +78,7 @@ void AMultiShootGameWeapon::Fire()
 		return;
 	}
 
-	if (MyOwner)
+	if (MyOwner && MyOwner->GetCameraComponent())
 	{
 		const FVector EyeLocation = MyOwner->GetCameraComponent()->GetComponentLocation();
 		const FRotator EyeRotation = MyOwner->GetCameraComponent()->GetComponentRotation();
@@ -84,13 +90,12 @@ void AMultiShootGameWeapon::Fire()
 
 		const FVector TraceEnd = EyeLocation + (ShotDirection * 3000.f);
 
-		if (WeaponInfo.ProjectileClass)
+		if (WeaponInfo.ProjectileClass && WeaponMeshComponent)
 		{
 			const FVector MuzzleLocation = WeaponMeshComponent->GetSocketLocation(MuzzleSocketName);
 			const FRotator ShotTargetDirection = UKismetMathLibrary::FindLookAtRotation(MuzzleLocation, TraceEnd);
 
-			AGameModeBase* GameMode = GetWorld()->GetAuthGameMode();
-			if (Cast<AMultiShootGameGameMode>(GameMode))
+			if (UsesLocalProjectileSpawn(GetWorld()))
 			{
 				FActorSpawnParameters SpawnParameters;
 				SpawnParameters.Owner = GetOwner();
@@ -100,6 +105,10 @@ void AMultiShootGameWeapon::Fire()
 				AMultiShootGameProjectileBase* CurrentProjectile = GetWorld()->SpawnActor<
 					AMultiShootGameProjectileBase>(WeaponInfo.ProjectileClass, MuzzleLocation, ShotTargetDirection,
 					                               SpawnParameters);
+				if (!CurrentProjectile)
+				{
+					return;
+				}
 				CurrentProjectile->ProjectileInitialize(WeaponInfo.BaseDamage);
 
 				if (WeaponInfo.FireSoundCue)
@@ -120,7 +129,10 @@ void AMultiShootGameWeapon::Fire()
 
 					AMultiShootGameBulletShell* BulletShell = GetWorld()->SpawnActor<AMultiShootGameBulletShell>(
 						BulletShellClass, BulletShellLocation, BulletShellRotation, SpawnParameters);
-					BulletShell->ThrowBulletShell_Server();
+					if (BulletShell)
+					{
+						BulletShell->ThrowBulletShell_Server();
+					}
 				}
 			}
 			else
@@ -242,7 +254,7 @@ void AMultiShootGameWeapon::BulletFire(AMultiShootGameCharacter* MyOwner)
 	{
 		WeaponInfo.BulletNumber--;
 	}
-	else
+	else if (MyOwner)
 	{
 		MyOwner->BeginReload();
 	}

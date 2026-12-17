@@ -1,0 +1,113 @@
+{
+  "note": "扩展词库：在对应关卡的 words 数组追加对象即可。字段 word（英文）、meaning（中文）、sentence（含 ___ 的例句，可空）、sentenceMeaning（例句中文，可空）。challenge 取值：MeaningToWord（看中文选英文）、WordToMeaning（看英文选中文）、Spelling（射击正确拼写）、Sentence（例句填空）、Mixed（综合）。",
+  "levels": [
+    {
+      "id": 1,
+      "title": "第1关 · 看中文选英文",
+      "description": "屏幕上给出中文，射击写着对应英文单词的靶子。",
+      "challenge": "MeaningToWord",
+      "timeLimit": 90,
+      "lives": 3,
+      "questionCount": 5,
+      "optionCount": 3,
+      "words": [
+        {"word": "apple", "meaning": "苹果", "sentence": "", "sentenceMeaning": ""},
+        {"word": "book", "meaning": "书", "sentence": "", "sentenceMeaning": ""},
+        {"word": "water", "meaning": "水", "sentence": "", "sentenceMeaning": ""},
+        {"word": "school", "meaning": "学校", "sentence": "", "sentenceMeaning": ""},
+        {"word": "friend", "meaning": "朋友", "sentence": "", "sentenceMeaning": ""},
+        {"word": "cat", "meaning": "猫", "sentence": "", "sentenceMeaning": ""},
+        {"word": "dog", "meaning": "狗", "sentence": "", "sentenceMeaning": ""},
+        {"word": "sun", "meaning": "太阳", "sentence": "", "sentenceMeaning": ""},
+        {"word": "moon", "meaning": "月亮", "sentence": "", "sentenceMeaning": ""},
+        {"word": "family", "meaning": "家庭", "sentence": "", "sentenceMeaning": ""}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "第2关 · 看英文选中文",
+      "description": "屏幕上给出英文单词，射击写着正确中文意思的字母靶。",
+      "challenge": "WordToMeaning",
+      "timeLimit": 90,
+      "lives": 3,
+      "questionCount": 6,
+      "optionCount": 3,
+      "words": [
+        {"word": "happy", "meaning": "高兴的", "sentence": "", "sentenceMeaning": ""},
+        {"word": "run", "meaning": "跑", "sentence": "", "sentenceMeaning": ""},
+        {"word": "eat", "meaning": "吃", "sentence": "", "sentenceMeaning": ""},
+        {"word": "big", "meaning": "大的", "sentence": "", "sentenceMeaning": ""},
+        {"word": "small", "meaning": "小的", "sentence": "", "sentenceMeaning": ""},
+        {"word": "beautiful", "meaning": "美丽的", "sentence": "", "sentenceMeaning": ""},
+        {"word": "listen", "meaning": "听", "sentence": "", "sentenceMeaning": ""},
+        {"word": "speak", "meaning": "说", "sentence": "", "sentenceMeaning": ""},
+        {"word": "open", "meaning": "打开", "sentence": "", "sentenceMeaning": ""},
+        {"word": "close", "meaning": "关闭", "sentence": "", "sentenceMeaning": ""}
+      ]
+    },
+    {
+      "id": 3,
+      "title": "第3关 · 拼写闯关",
+      "description": "根据中文意思，射击拼写正确的单词。错拼靶子不要打。",
+      "challenge": "Spelling",
+      "timeLimit": 80,
+      "lives": 3,
+      "questionCount": 6,
+      "optionCount": 4,
+      "words": [
+        {"word": "orange", "meaning": "橙子", "sentence": "", "sentenceMeaning": ""},
+        {"word": "banana", "meaning": "香蕉", "sentence": "", "sentenceMeaning": ""},
+        {"word": "teacher", "meaning": "老师", "sentence": "", "sentenceMeaning": ""},
+        {"word": "window", "meaning": "窗户", "sentence": "", "sentenceMeaning": ""},
+        {"word": "morning", "meaning": "早晨", "sentence": "", "sentenceMeaning": ""},
+        {"word": "garden", "meaning": "花园", "sentence": "", "sentenceMeaning": ""},
+        {"word": "yellow", "meaning": "黄色", "sentence": "", "sentenceMeaning": ""},
+        {"word": "library", "meaning": "图书馆", "sentence": "", "sentenceMeaning": ""},
+        {"word": "weather", "meaning": "天气", "sentence": "", "sentenceMeaning": ""},
+        {"word": "family", "meaning": "家庭", "sentence": "", "sentenceMeaning": ""}
+      ]
+    },
+    {
+      "id": 4,
+      "title": "第4关 · 例句填空",
+      "description": "句子里缺了一个单词，射击能填进空格的英文。",
+      "challenge": "Sentence",
+      "timeLimit": 90,
+      "lives": 3,
+      "questionCount": 6,
+      "optionCount": 4,
+      "words": [
+        {"word": "drink", "meaning": "喝", "sentence": "I ___ water every day.", "sentenceMeaning": "我每天喝水。"},
+        {"word": "school", "meaning": "学校", "sentence": "She goes to ___.", "sentenceMeaning": "她去上学。"},
+        {"word": "blue", "meaning": "蓝色的", "sentence": "The sky is ___.", "sentenceMeaning": "天空是蓝色的。"},
+        {"word": "open", "meaning": "打开", "sentence": "Please ___ the window.", "sentenceMeaning": "请打开窗户。"},
+        {"word": "friend", "meaning": "朋友", "sentence": "Tom is my best ___.", "sentenceMeaning": "汤姆是我最好的朋友。"},
+        {"word": "read", "meaning": "阅读", "sentence": "I ___ a book at night.", "sentenceMeaning": "我晚上看书。"},
+        {"word": "fly", "meaning": "飞", "sentence": "Birds can ___.", "sentenceMeaning": "鸟会飞。"},
+        {"word": "happy", "meaning": "高兴的", "sentence": "The children are ___.", "sentenceMeaning": "孩子们很高兴。"}
+      ]
+    },
+    {
+      "id": 5,
+      "title": "第5关 · 限时综合",
+      "description": "中英互译、拼写和例句混合出现，时间更紧，生命更少。",
+      "challenge": "Mixed",
+      "timeLimit": 70,
+      "lives": 2,
+      "questionCount": 8,
+      "optionCount": 4,
+      "words": [
+        {"word": "important", "meaning": "重要的", "sentence": "Breakfast is ___.", "sentenceMeaning": "早餐很重要。"},
+        {"word": "because", "meaning": "因为", "sentence": "I stay home ___ it is raining.", "sentenceMeaning": "因为下雨，所以我待在家里。"},
+        {"word": "between", "meaning": "在……之间", "sentence": "The cat is ___ the chairs.", "sentenceMeaning": "猫在椅子之间。"},
+        {"word": "remember", "meaning": "记住", "sentence": "Please ___ this word.", "sentenceMeaning": "请记住这个单词。"},
+        {"word": "different", "meaning": "不同的", "sentence": "These two answers are ___.", "sentenceMeaning": "这两个答案是不同的。"},
+        {"word": "practice", "meaning": "练习", "sentence": "We ___ English every day.", "sentenceMeaning": "我们每天练习英语。"},
+        {"word": "together", "meaning": "一起", "sentence": "Let's study ___.", "sentenceMeaning": "我们一起学习吧。"},
+        {"word": "usually", "meaning": "通常", "sentence": "I ___ walk to school.", "sentenceMeaning": "我通常走路去学校。"},
+        {"word": "although", "meaning": "虽然", "sentence": "___ it is late, she is reading.", "sentenceMeaning": "虽然很晚了，她还在读书。"},
+        {"word": "knowledge", "meaning": "知识", "sentence": "Books give us ___.", "sentenceMeaning": "书籍给我们知识。"}
+      ]
+    }
+  ]
+}

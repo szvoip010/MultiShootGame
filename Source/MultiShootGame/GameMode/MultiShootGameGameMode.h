@@ -56,6 +56,8 @@ protected:
 
 	void CheckNumberOfBots();
 
+	void GatherBotStatus(bool& bAnyLivingNonPlayer, int32& LivingEnemyCount) const;
+
 	void SetWaveState(EWaveState NewState) const;
 
 	UFUNCTION(BlueprintCallable)
