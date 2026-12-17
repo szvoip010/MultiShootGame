@@ -46,7 +46,7 @@ AEnglishWordTarget::AEnglishWordTarget()
 	HitBox->SetupAttachment(SceneRoot);
 	HitBox->SetCollisionProfileName(TEXT("BlockAllDynamic"));
 	HitBox->SetCollisionResponseToChannel(ECC_GameTraceChannel1, ECR_Block);
-	HitBox->SetBoxExtent(FVector(40.f, 110.f, 70.f));
+	HitBox->SetBoxExtent(FVector(400.f, 110.f, 70.f));
 
 	WordText = CreateDefaultSubobject<UTextRenderComponent>(TEXT("WordText"));
 	WordText->SetupAttachment(SceneRoot);
@@ -94,7 +94,7 @@ void AEnglishWordTarget::SetupTarget(const FString& InLetter, const FString& InT
 
 	if (HitBox)
 	{
-		HitBox->SetBoxExtent(FVector(40.f, Width * 0.5f, 68.f));
+		HitBox->SetBoxExtent(FVector(400.f, Width * 0.5f, 68.f));
 	}
 }
 

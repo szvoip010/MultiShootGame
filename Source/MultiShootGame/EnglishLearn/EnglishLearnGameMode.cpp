@@ -62,8 +62,10 @@ void AEnglishLearnGameMode::InitGame(const FString& MapName, const FString& Opti
 		RequestedLevelId = Vocabulary.Levels[0].Id;
 	}
 
+	// BP_PlayGameCharacter is the lobby preview actor (no movement, no weapons).
+	// The pawn BP_GameMode actually possesses is BP_Character.
 	if (UClass* PlayCharacter = LoadClass<APawn>(
-		nullptr, TEXT("/Game/Character/PlayGame/BP_PlayGameCharacter.BP_PlayGameCharacter_C")))
+		nullptr, TEXT("/Game/Character/Character/BP_Character.BP_Character_C")))
 	{
 		DefaultPawnClass = PlayCharacter;
 		bUsingFallbackPawn = false;

@@ -69,6 +69,11 @@ void AMultiShootGameFPSCamera::Fire()
 		FVector EyeLocation = MyOwner->GetCurrentFPSCamera()->GetCameraComponent()->GetComponentLocation();
 		FRotator EyeRotation = MyOwner->GetCurrentFPSCamera()->GetCameraComponent()->GetComponentRotation();
 
+		if (IsEnglishLesson(GetWorld()))
+		{
+			TraceEnglishLessonShot(GetWorld(), MyOwner, EyeLocation, EyeLocation + EyeRotation.Vector() * 12000.f);
+		}
+
 		FVector ShotDirection = EyeRotation.Vector();
 
 		const float HalfRad = FMath::DegreesToRadians(WeaponInfo.BulletSpread);

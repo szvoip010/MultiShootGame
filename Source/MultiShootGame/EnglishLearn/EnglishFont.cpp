@@ -33,8 +33,9 @@ FSlateFontInfo MakeEnglishUIFont(int32 Size)
 		if (!FontFile.IsEmpty())
 		{
 			CompositeFont = MakeShared<FCompositeFont>();
-			CompositeFont->DefaultTypeface.AppendFont(TEXT("Regular"), FontFile, EFontHinting::Default,
-			                                          EFontLoadingPolicy::LazyLoad);
+			FTypefaceEntry& Entry = CompositeFont->DefaultTypeface.Fonts.AddDefaulted_GetRef();
+			Entry.Name = TEXT("Regular");
+			Entry.Font = FFontData(FontFile, EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
 		}
 	}
 

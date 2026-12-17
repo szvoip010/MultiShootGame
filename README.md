@@ -33,10 +33,11 @@
 <img src="https://github.com/664235822/MultiShootGame/blob/main/img/12.png">
 
 ## 引擎版本 
-* 5.3.2（工程源码按 UE5 编写。仓库说明里仍保留了早期 4.27 的编译提示，打开项目请使用 5.3.2，并先执行 `git lfs pull` 拉取地图和蓝图。）
+* 5.3.2。4.0 发布包里的 `MultiShootGame-Win64-Shipping.exe` 带有编译路径 `E:\UnrealEngine 5.3.2\Engine\Source`，工程应按这个源码版引擎打开。下面「使用方式」里关于 4.27、以及“不要使用虚幻 5”的文字是早期说明，和当前工程不一致。
+* 地图和蓝图在 Git LFS 里。`git lfs pull` 若返回 “This repository exceeded its LFS budget”，需要仓库所有者提高 GitHub LFS 流量后才能拿到资源。
 
 ## 闯关学英语
-主菜单右上角有「闯关学英语」面板，也可以按 `L` 展开或收起。选中已解锁的关卡后会进入沙漠地图，用原来的射击操作瞄准单词靶并开火。
+主菜单右上角有「闯关学英语」面板，也可以按 `L` 展开或收起。选中已解锁的关卡后会进入沙漠地图，使用单人模式的玩家蓝图 `/Game/Character/Character/BP_Character` 和它的武器开火。`/Game/Character/PlayGame/BP_PlayGameCharacter` 只是主菜单里的预览模型，没有移动和武器，不会被拿来当玩家。
 
 * 第1关：看中文，射击对应英文。
 * 第2关：看英文，射击对应中文（靶子上是 A/B/C/D，中文显示在屏幕下方）。

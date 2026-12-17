@@ -64,14 +64,32 @@ void AMultiShootGameWeapon::BeginPlay()
 		bInitializeReady = true;
 	}
 
+	// The weapon-select save is what normally fills ProjectileClass. A lesson
+	// started before that save exists still has to fire the project's bullet.
+	if (!WeaponInfo.ProjectileClass && IsEnglishLesson(GetWorld()))
+	{
+		WeaponInfo.ProjectileClass = LoadClass<AMultiShootGameProjectileBase>(
+			nullptr, TEXT("/Game/Blueprint/Weapon/BP_Projectile.BP_Projectile_C"));
+		if (WeaponInfo.BulletNumber <= 0 && WeaponInfo.MaxBulletNumber <= 0)
+		{
+			WeaponInfo.BulletNumber = 30;
+			WeaponInfo.FillUpBulletNumber = 30;
+			WeaponInfo.MaxBulletNumber = 120;
+			WeaponInfo.FillUpMaxBulletNumber = 120;
+			WeaponInfo.BaseDamage = WeaponInfo.BaseDamage > 0.f ? WeaponInfo.BaseDamage : 20.f;
+			WeaponInfo.RateOfFire = WeaponInfo.RateOfFire > 1.f ? WeaponInfo.RateOfFire : 600.f;
+		}
+	}
+
 	TimeBetweenShots = WeaponInfo.RateOfFire > 1.f ? 60.f / WeaponInfo.RateOfFire : 0.5f;
 }
 
 void AMultiShootGameWeapon::Fire()
 {
 	AMultiShootGameCharacter* MyOwner = Cast<AMultiShootGameCharacter>(GetOwner());
+	const bool bLesson = IsEnglishLesson(GetWorld());
 
-	if (BulletCheck(MyOwner))
+	if (!bLesson && BulletCheck(MyOwner))
 	{
 		StopFireCurve();
 		
@@ -82,6 +100,11 @@ void AMultiShootGameWeapon::Fire()
 	{
 		const FVector EyeLocation = MyOwner->GetCameraComponent()->GetComponentLocation();
 		const FRotator EyeRotation = MyOwner->GetCameraComponent()->GetComponentRotation();
+
+		if (bLesson)
+		{
+			TraceEnglishLessonShot(GetWorld(), MyOwner, EyeLocation, EyeLocation + EyeRotation.Vector() * 12000.f);
+		}
 
 		FVector ShotDirection = EyeRotation.Vector();
 
