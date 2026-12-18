@@ -8,6 +8,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MultiShootGame/Character/MultiShootGameCharacter.h"
 #include "Particles/ParticleSystemComponent.h"
+#include "MultiShootGame/EnglishLearn/EnglishShotTarget.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 
 AMultiShootGameProjectile::AMultiShootGameProjectile()
@@ -54,12 +55,24 @@ AMultiShootGameProjectile::AMultiShootGameProjectile()
 void AMultiShootGameProjectile::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp,
                                       FVector NormalImpulse, const FHitResult& Hit)
 {
-	const EPhysicalSurface SurfaceType = UPhysicalMaterial::DetermineSurfaceType(Hit.PhysMaterial.Get());
-	
-	UGameplayStatics::SpawnDecalAttached(BulletDecalMaterial, BulletDecalSize, OtherComp, NAME_None, Hit.Location,
-	                                     Hit.ImpactNormal.Rotation(), EAttachLocation::KeepWorldPosition, 10.f);
+	if (TryNotifyEnglishShotTarget(OtherActor, GetOwner() ? GetOwner() : GetInstigator()))
+	{
+		Destroy();
+		return;
+	}
 
-	HitEffectComponent->PlayHitEffect(SurfaceType, Hit.Location, GetActorRotation());
+	const EPhysicalSurface SurfaceType = UPhysicalMaterial::DetermineSurfaceType(Hit.PhysMaterial.Get());
+
+	if (OtherComp && BulletDecalMaterial)
+	{
+		UGameplayStatics::SpawnDecalAttached(BulletDecalMaterial, BulletDecalSize, OtherComp, NAME_None, Hit.Location,
+		                                     Hit.ImpactNormal.Rotation(), EAttachLocation::KeepWorldPosition, 10.f);
+	}
+
+	if (HitEffectComponent)
+	{
+		HitEffectComponent->PlayHitEffect(SurfaceType, Hit.Location, GetActorRotation());
+	}
 
 	Destroy();
 }
@@ -68,8 +81,14 @@ inline void AMultiShootGameProjectile::OnBeginOverlap(UPrimitiveComponent* Overl
                                                       UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
                                                       bool bFromSweep, const FHitResult& SweepResult)
 {
-	if (OtherActor == GetOwner())
+	if (!OtherActor || OtherActor == GetOwner())
 	{
+		return;
+	}
+
+	if (TryNotifyEnglishShotTarget(OtherActor, GetOwner() ? GetOwner() : GetInstigator()))
+	{
+		Destroy();
 		return;
 	}
 
@@ -81,14 +100,18 @@ inline void AMultiShootGameProjectile::OnBeginOverlap(UPrimitiveComponent* Overl
 		{
 			BaseDamage *= 2.5f;
 
-			Cast<UHealthComponent>(OtherActor->GetComponentByClass(UHealthComponent::StaticClass()))->OnHeadShot.
-				Broadcast(GetOwner());
+			if (UHealthComponent* HealthComponent = Cast<UHealthComponent>(
+				OtherActor->GetComponentByClass(UHealthComponent::StaticClass())))
+			{
+				HealthComponent->OnHeadShot.Broadcast(GetOwner());
+			}
 		}
 
+		AController* InstigatorController = GetOwner() ? GetOwner()->GetInstigatorController() : GetInstigatorController();
 		UGameplayStatics::ApplyPointDamage(OtherActor, BaseDamage, GetActorRotation().Vector(), SweepResult,
-		                                   GetOwner()->GetInstigatorController(), GetOwner(), DamageTypeClass);
+		                                   InstigatorController, GetOwner(), DamageTypeClass);
 	}
-	else
+	else if (OtherComp && BulletDecalMaterial)
 	{
 		UGameplayStatics::SpawnDecalAttached(BulletDecalMaterial, BulletDecalSize, OtherComp, NAME_None,
 		                                     SweepResult.Location,
@@ -96,7 +119,10 @@ inline void AMultiShootGameProjectile::OnBeginOverlap(UPrimitiveComponent* Overl
 		                                     10.f);
 	}
 
-	HitEffectComponent->PlayHitEffect(SurfaceType, SweepResult.Location, GetActorRotation());
+	if (HitEffectComponent)
+	{
+		HitEffectComponent->PlayHitEffect(SurfaceType, SweepResult.Location, GetActorRotation());
+	}
 
 	Destroy();
 }

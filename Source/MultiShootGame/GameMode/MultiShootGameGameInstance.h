@@ -21,4 +21,7 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = GameInstance)
 	bool bRaining = false;
+
+	UFUNCTION(Exec)
+	void EnglishLearn(int32 Level = 1);
 };

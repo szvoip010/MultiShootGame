@@ -2,6 +2,8 @@
 
 #include "MultiShootGameGameMode.h"
 #include "MultiShootGameGameState.h"
+#include "MultiShootGamePlayerState.h"
+#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "MultiShootGame/Character/MultiShootGameCharacter.h"
 #include "MultiShootGame/Character/MultiShootGameEnemyCharacter.h"
@@ -14,7 +16,7 @@ AMultiShootGameGameMode::AMultiShootGameGameMode()
 	PrimaryActorTick.TickInterval = 1.0f;
 
 	GameStateClass = AMultiShootGameGameState::StaticClass();
-	PlayerStateClass = AMultiShootGameGameState::StaticClass();
+	PlayerStateClass = AMultiShootGamePlayerState::StaticClass();
 }
 
 void AMultiShootGameGameMode::BeginPlay()
@@ -78,36 +80,54 @@ void AMultiShootGameGameMode::GameOver()
 	SetWaveState(EWaveState::GameOver);
 }
 
+void AMultiShootGameGameMode::GatherBotStatus(bool& bAnyLivingNonPlayer, int32& LivingEnemyCount) const
+{
+	bAnyLivingNonPlayer = false;
+	LivingEnemyCount = 0;
+	if (!GetWorld())
+	{
+		return;
+	}
+
+	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
+	{
+		APawn* Pawn = *It;
+		if (!Pawn || Pawn->IsPlayerControlled())
+		{
+			continue;
+		}
+
+		const UHealthComponent* HealthComponent = Pawn->FindComponentByClass<UHealthComponent>();
+		if (!HealthComponent)
+		{
+			continue;
+		}
+
+		if (HealthComponent->GetHealth() > 0.f)
+		{
+			bAnyLivingNonPlayer = true;
+		}
+
+		if (!HealthComponent->bDied && Pawn->IsA(AMultiShootGameEnemyCharacter::StaticClass()))
+		{
+			++LivingEnemyCount;
+		}
+	}
+}
+
 void AMultiShootGameGameMode::CheckWaveState()
 {
+	bool bAnyLivingNonPlayer = false;
+	int32 LivingEnemyCount = 0;
+	GatherBotStatus(bAnyLivingNonPlayer, LivingEnemyCount);
+	NumberOfBots = LivingEnemyCount;
+
 	if (NumberOfBotsToSpawn > 0 || GetWorldTimerManager().IsTimerActive(TimerHandle_NextWaveStart))
 	{
 		return;
 	}
 
-	bool bIsAnyBotAlive = false;
-
-	TArray<AActor*> Actors;
-	UGameplayStatics::GetAllActorsOfClass(GetWorld(), APawn::StaticClass(), Actors);
-	for (AActor* Iterator : Actors)
-	{
-		APawn* TestPawn = Cast<APawn>(Iterator);
-		if (TestPawn == nullptr || TestPawn->IsPlayerControlled())
-		{
-			continue;
-		}
-
-		UHealthComponent* HealthComponent = Cast<UHealthComponent>(
-			TestPawn->GetComponentByClass(UHealthComponent::StaticClass()));
-
-		if (HealthComponent && HealthComponent->GetHealth() > 0)
-		{
-			bIsAnyBotAlive = true;
-			break;
-		}
-	}
-
-	if (!bIsAnyBotAlive)
+	if (!bAnyLivingNonPlayer)
 	{
 		SetWaveState(EWaveState::WaveComplete);
 
@@ -121,7 +141,8 @@ void AMultiShootGameGameMode::CheckAnyPlayerAlive()
 		UGameplayStatics::GetPlayerPawn(GetWorld(), 0));
 	if (Character)
 	{
-		if (Character->GetHealthComponent()->bDied)
+		const UHealthComponent* PlayerHealth = Character->GetHealthComponent();
+		if (PlayerHealth && PlayerHealth->bDied)
 		{
 			GameOver();
 			return;
@@ -148,19 +169,10 @@ void AMultiShootGameGameMode::CheckAnyPlayerAlive()
 
 void AMultiShootGameGameMode::CheckNumberOfBots()
 {
-	TArray<AActor*> OutActors;
-	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AMultiShootGameEnemyCharacter::StaticClass(), OutActors);
-	int Count = 0;
-	for (int i = 0; i < OutActors.Num(); i++)
-	{
-		AMultiShootGameEnemyCharacter* EnemyCharacter = Cast<AMultiShootGameEnemyCharacter>(OutActors[i]);
-		if (Cast<UHealthComponent>(EnemyCharacter->GetComponentByClass(UHealthComponent::StaticClass()))->bDied)
-		{
-			continue;
-		}
-		Count++;
-	}
-	NumberOfBots = Count;
+	bool bAnyLivingNonPlayer = false;
+	int32 LivingEnemyCount = 0;
+	GatherBotStatus(bAnyLivingNonPlayer, LivingEnemyCount);
+	NumberOfBots = LivingEnemyCount;
 }
 
 void AMultiShootGameGameMode::SetWaveState(EWaveState NewState) const
@@ -175,6 +187,10 @@ void AMultiShootGameGameMode::SetWaveState(EWaveState NewState) const
 EWaveState AMultiShootGameGameMode::GetWaveState() const
 {
 	const AMultiShootGameGameState* MyGameState = GetGameState<AMultiShootGameGameState>();
+	if (!MyGameState)
+	{
+		return EWaveState::WaitingToStart;
+	}
 
 	return MyGameState->GetWaveState();
 }
@@ -203,6 +219,4 @@ void AMultiShootGameGameMode::Tick(float DeltaSeconds)
 	CheckWaveState();
 
 	CheckAnyPlayerAlive();
-
-	CheckNumberOfBots();
 }

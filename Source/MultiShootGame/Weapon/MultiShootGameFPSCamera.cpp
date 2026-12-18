@@ -7,7 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "MultiShootGame/Character/MultiShootGameCharacter.h"
-#include "MultiShootGame/GameMode/MultiShootGameGameMode.h"
+#include "MultiShootGame/GameMode/AuthorityFire.h"
 
 AMultiShootGameFPSCamera::AMultiShootGameFPSCamera()
 {
@@ -29,9 +29,15 @@ void AMultiShootGameFPSCamera::BeginPlay()
 	DefaultFOV = CameraComponent->FieldOfView;
 	bInitializeReady = true;
 
-	CurrentSniperUserWidget = CreateWidget(GetWorld(), SniperUserWidgetClass);
-	CurrentSniperUserWidget->AddToViewport();
-	CurrentSniperUserWidget->SetVisibility(ESlateVisibility::Hidden);
+	if (SniperUserWidgetClass)
+	{
+		CurrentSniperUserWidget = CreateWidget(GetWorld(), SniperUserWidgetClass);
+		if (CurrentSniperUserWidget)
+		{
+			CurrentSniperUserWidget->AddToViewport();
+			CurrentSniperUserWidget->SetVisibility(ESlateVisibility::Hidden);
+		}
+	}
 }
 
 void AMultiShootGameFPSCamera::Tick(float DeltaTime)
@@ -57,10 +63,16 @@ void AMultiShootGameFPSCamera::Fire()
 {
 	AMultiShootGameCharacter* MyOwner = Cast<AMultiShootGameCharacter>(GetOwner());
 
-	if (MyOwner)
+	if (MyOwner && MyOwner->GetCurrentFPSCamera() && MyOwner->GetCurrentFPSCamera()->GetCameraComponent() &&
+		MyOwner->GetFPSCameraSceneComponent() && WeaponMeshComponent)
 	{
 		FVector EyeLocation = MyOwner->GetCurrentFPSCamera()->GetCameraComponent()->GetComponentLocation();
 		FRotator EyeRotation = MyOwner->GetCurrentFPSCamera()->GetCameraComponent()->GetComponentRotation();
+
+		if (IsEnglishLesson(GetWorld()))
+		{
+			TraceEnglishLessonShot(GetWorld(), MyOwner, EyeLocation, EyeLocation + EyeRotation.Vector() * 12000.f);
+		}
 
 		FVector ShotDirection = EyeRotation.Vector();
 
@@ -80,8 +92,7 @@ void AMultiShootGameFPSCamera::Fire()
 
 			const FRotator ShotTargetDirection = UKismetMathLibrary::FindLookAtRotation(MuzzleLocation, TraceEnd);
 
-			AGameModeBase* GameMode = GetWorld()->GetAuthGameMode();
-			if (Cast<AMultiShootGameGameMode>(GameMode))
+			if (UsesLocalProjectileSpawn(GetWorld()))
 			{
 				FActorSpawnParameters SpawnParameters;
 				SpawnParameters.Owner = GetOwner();
@@ -91,6 +102,10 @@ void AMultiShootGameFPSCamera::Fire()
 				AMultiShootGameProjectileBase* CurrentProjectile = GetWorld()->SpawnActor<
 					AMultiShootGameProjectileBase>(WeaponInfo.ProjectileClass, MuzzleLocation, ShotTargetDirection,
 					                               SpawnParameters);
+				if (!CurrentProjectile)
+				{
+					return;
+				}
 				CurrentProjectile->ProjectileInitialize(WeaponInfo.BaseDamage);
 
 				if (WeaponInfo.FireSoundCue)
@@ -111,7 +126,10 @@ void AMultiShootGameFPSCamera::Fire()
 
 					AMultiShootGameBulletShell* BulletShell = GetWorld()->SpawnActor<AMultiShootGameBulletShell>(
 						BulletShellClass, BulletShellLocation, BulletShellRotation, SpawnParameters);
-					BulletShell->ThrowBulletShell_Server();
+					if (BulletShell)
+					{
+						BulletShell->ThrowBulletShell_Server();
+					}
 				}
 			}
 			else

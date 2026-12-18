@@ -3,6 +3,7 @@
 
 #include "MultiShootGameRocket.h"
 #include "Kismet/GameplayStatics.h"
+#include "MultiShootGame/EnglishLearn/EnglishShotTarget.h"
 #include "Particles/ParticleSystemComponent.h"
 
 AMultiShootGameRocket::AMultiShootGameRocket()
@@ -59,6 +60,13 @@ void AMultiShootGameRocket::OnHit(UPrimitiveComponent* HitComp, AActor* OtherAct
                                   FVector NormalImpulse,
                                   const FHitResult& Hit)
 {
+	if (TryNotifyEnglishShotTarget(OtherActor, GetOwner() ? GetOwner() : GetInstigator()))
+	{
+		GetWorldTimerManager().ClearTimer(TimerHandle);
+		Destroy();
+		return;
+	}
+
 	Explode();
 }
 
@@ -66,8 +74,15 @@ void AMultiShootGameRocket::OnBeginOverlap(UPrimitiveComponent* OverlappedCompon
                                            UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep,
                                            const FHitResult& SweepResult)
 {
-	if (OtherActor == GetOwner())
+	if (!OtherActor || OtherActor == GetOwner())
 	{
+		return;
+	}
+
+	if (TryNotifyEnglishShotTarget(OtherActor, GetOwner() ? GetOwner() : GetInstigator()))
+	{
+		GetWorldTimerManager().ClearTimer(TimerHandle);
+		Destroy();
 		return;
 	}
 

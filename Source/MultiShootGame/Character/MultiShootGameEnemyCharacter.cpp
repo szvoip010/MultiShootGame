@@ -153,14 +153,31 @@ void AMultiShootGameEnemyCharacter::OnHealthChanged(UHealthComponent* OwningHeal
 	{
 		HealthComponent->bDied = true;
 
-		GetMovementComponent()->StopMovementImmediately();
-		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		GetMesh()->SetCollisionProfileName(FName("Ragdoll"));
+		if (UPawnMovementComponent* Movement = GetMovementComponent())
+		{
+			Movement->StopMovementImmediately();
+		}
+		if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+		{
+			Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		if (USkeletalMeshComponent* CharacterMesh = GetMesh())
+		{
+			CharacterMesh->SetCollisionProfileName(FName("Ragdoll"));
+		}
 		DetachFromControllerPendingDestroy();
-		PlayAnimMontage(DeathMontage);
-		CurrentWeapon->EnablePhysicsSimulate();
-
-		DeathAudioComponent->Play();
+		if (DeathMontage)
+		{
+			PlayAnimMontage(DeathMontage);
+		}
+		if (CurrentWeapon)
+		{
+			CurrentWeapon->EnablePhysicsSimulate();
+		}
+		if (DeathAudioComponent)
+		{
+			DeathAudioComponent->Play();
+		}
 
 		AMultiShootGameCharacter* Character = Cast<AMultiShootGameCharacter>(DamageCauser);
 		if (Character)

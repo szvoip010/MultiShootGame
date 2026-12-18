@@ -35,20 +35,33 @@ void AMultiShootGameGrenade::ThrowGrenade_Multicast_Implementation()
 
 void AMultiShootGameGrenade::Explode_Multicast_Implementation()
 {
-	UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), ExplosionParticleSystem, GetActorLocation());
-	UGameplayStatics::SpawnSoundAtLocation(GetWorld(), ExplosionSoundCue, GetActorLocation());
+	if (ExplosionParticleSystem)
+	{
+		UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), ExplosionParticleSystem, GetActorLocation());
+	}
+	if (ExplosionSoundCue)
+	{
+		UGameplayStatics::SpawnSoundAtLocation(GetWorld(), ExplosionSoundCue, GetActorLocation());
+	}
 }
 
 void AMultiShootGameGrenade::Explode()
 {
-	Explode_Multicast();
+	if (ExplosionParticleSystem || ExplosionSoundCue)
+	{
+		Explode_Multicast();
+	}
 
-	UGameplayStatics::PlayWorldCameraShake(GetWorld(), GrenadeCameraShakeClass, GetActorLocation(), 0, DamageRadius);
+	if (GrenadeCameraShakeClass)
+	{
+		UGameplayStatics::PlayWorldCameraShake(GetWorld(), GrenadeCameraShakeClass, GetActorLocation(), 0, DamageRadius);
+	}
 
 	const TArray<AActor*> IgnoreActors;
-
+	AActor* DamageOwner = GetOwner();
+	AController* InstigatorController = DamageOwner ? DamageOwner->GetInstigatorController() : GetInstigatorController();
 	UGameplayStatics::ApplyRadialDamage(GetWorld(), BaseDamage, GetActorLocation(), DamageRadius, DamageTypeClass,
-	                                    IgnoreActors, GetOwner(), GetOwner()->GetInstigatorController());
+	                                    IgnoreActors, DamageOwner, InstigatorController);
 
 	Destroy();
 }

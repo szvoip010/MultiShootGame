@@ -3,6 +3,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Particles/ParticleSystem.h"
+#include "Particles/ParticleSystemComponent.h"
 #include "../Weapon/MultiShootGameProjectileBase.h"
 #include "Engine/DataTable.h"
 #include "Sound/SoundCue.h"

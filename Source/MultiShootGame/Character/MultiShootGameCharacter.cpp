@@ -12,8 +12,9 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMathLibrary.h"
+#include "MultiShootGame/EnglishLearn/EnglishLearnGameMode.h"
 #include "MultiShootGame/GameMode/MultiShootGameGameMode.h"
-#include "MultiShootGame/Gamemode/MultiShootGamePlayerState.h"
+#include "MultiShootGame/GameMode/MultiShootGamePlayerState.h"
 #include "MultiShootGame/GameMode/MultiShootGameServerGameState.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Net/UnrealNetwork.h"
@@ -77,35 +78,36 @@ void AMultiShootGameCharacter::BeginPlay()
 	Super::BeginPlay();
 
 	CurrentGameMode = UGameplayStatics::GetGameMode(GetWorld());
-	if (Cast<AMultiShootGameGameMode>(CurrentGameMode))
+	const bool bEnglishLesson = CurrentGameMode && CurrentGameMode->IsA(AEnglishLearnGameMode::StaticClass());
+	if (IsLocallyControlled() && !bEnglishLesson)
 	{
-		if (IsLocallyControlled())
+		const TSubclassOf<UUserWidget> WidgetClass = Cast<AMultiShootGameGameMode>(CurrentGameMode)
+			                                             ? GameUserWidgetClass
+			                                             : ServerGameUserWidgetClass;
+		if (WidgetClass)
 		{
-			CurrentGameUserWidget = CreateWidget(GetWorld(), GameUserWidgetClass);
+			CurrentGameUserWidget = CreateWidget(GetWorld(), WidgetClass);
+			if (CurrentGameUserWidget)
+			{
+				CurrentGameUserWidget->AddToViewport();
+			}
+		}
+
+		if (bShowMobileJoystick && MobileJoystickUserWidgetClass)
+		{
+			CurrentMobileJoystickUserWidget = CreateWidget(GetWorld(), MobileJoystickUserWidgetClass);
+			if (CurrentMobileJoystickUserWidget)
+			{
+				CurrentMobileJoystickUserWidget->AddToViewport();
+			}
 		}
 	}
-	else
-	{
-		if (IsLocallyControlled())
-		{
-			CurrentGameUserWidget = CreateWidget(GetWorld(), ServerGameUserWidgetClass);
-		}
-	}
 
-	if (IsLocallyControlled())
+	if (APlayerCameraManager* PlayerCameraManager = UGameplayStatics::GetPlayerCameraManager(GetWorld(), 0))
 	{
-		CurrentGameUserWidget->AddToViewport();
+		PlayerCameraManager->ViewPitchMax = CameraPitchClamp;
+		PlayerCameraManager->ViewPitchMin = -1 * CameraPitchClamp;
 	}
-
-	if (bShowMobileJoystick && IsLocallyControlled())
-	{
-		CurrentMobileJoystickUserWidget = CreateWidget(GetWorld(), MobileJoystickUserWidgetClass);
-		CurrentMobileJoystickUserWidget->AddToViewport();
-	}
-
-	APlayerCameraManager* PlayerCameraManager = UGameplayStatics::GetPlayerCameraManager(GetWorld(), 0);
-	PlayerCameraManager->ViewPitchMax = CameraPitchClamp;
-	PlayerCameraManager->ViewPitchMin = -1 * CameraPitchClamp;
 
 	GrenadeCount = MaxGrenadeCount;
 
@@ -114,18 +116,30 @@ void AMultiShootGameCharacter::BeginPlay()
 	SpawnParameters.Instigator = GetInstigator();
 	SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	CurrentMainWeapon = GetWorld()->SpawnActor<AMultiShootGameWeapon>(MainWeaponClass, FVector::ZeroVector,
-	                                                                  FRotator::ZeroRotator,
-	                                                                  SpawnParameters);
-	CurrentSecondWeapon = GetWorld()->SpawnActor<AMultiShootGameWeapon>(SecondWeaponClass, FVector::ZeroVector,
-	                                                                    FRotator::ZeroRotator,
-	                                                                    SpawnParameters);
-	CurrentThirdWeapon = GetWorld()->SpawnActor<AMultiShootGameWeapon>(ThirdWeaponClass, FVector::ZeroVector,
-	                                                                   FRotator::ZeroRotator,
-	                                                                   SpawnParameters);
-	CurrentFPSCamera = GetWorld()->SpawnActor<AMultiShootGameFPSCamera>(FPSCameraClass, FVector::ZeroVector,
-	                                                                    FRotator::ZeroRotator,
-	                                                                    SpawnParameters);
+	if (MainWeaponClass)
+	{
+		CurrentMainWeapon = GetWorld()->SpawnActor<AMultiShootGameWeapon>(MainWeaponClass, FVector::ZeroVector,
+		                                                                  FRotator::ZeroRotator,
+		                                                                  SpawnParameters);
+	}
+	if (SecondWeaponClass)
+	{
+		CurrentSecondWeapon = GetWorld()->SpawnActor<AMultiShootGameWeapon>(SecondWeaponClass, FVector::ZeroVector,
+		                                                                    FRotator::ZeroRotator,
+		                                                                    SpawnParameters);
+	}
+	if (ThirdWeaponClass)
+	{
+		CurrentThirdWeapon = GetWorld()->SpawnActor<AMultiShootGameWeapon>(ThirdWeaponClass, FVector::ZeroVector,
+		                                                                   FRotator::ZeroRotator,
+		                                                                   SpawnParameters);
+	}
+	if (FPSCameraClass)
+	{
+		CurrentFPSCamera = GetWorld()->SpawnActor<AMultiShootGameFPSCamera>(FPSCameraClass, FVector::ZeroVector,
+		                                                                    FRotator::ZeroRotator,
+		                                                                    SpawnParameters);
+	}
 
 	if (CurrentMainWeapon)
 	{
@@ -155,22 +169,28 @@ void AMultiShootGameCharacter::BeginPlay()
 
 void AMultiShootGameCharacter::Destroyed()
 {
-	if (!CurrentMainWeapon || !CurrentSecondWeapon || !CurrentThirdWeapon || !CurrentFPSCamera)
+	if (CurrentMainWeapon)
 	{
-		return;
+		CurrentMainWeapon->Destroy();
 	}
-
-	CurrentMainWeapon->Destroy();
-	CurrentSecondWeapon->Destroy();
-	CurrentThirdWeapon->Destroy();
-	CurrentFPSCamera->Destroy();
-
+	if (CurrentSecondWeapon)
+	{
+		CurrentSecondWeapon->Destroy();
+	}
+	if (CurrentThirdWeapon)
+	{
+		CurrentThirdWeapon->Destroy();
+	}
+	if (CurrentFPSCamera)
+	{
+		CurrentFPSCamera->Destroy();
+	}
 	if (CurrentGrenade)
 	{
 		CurrentGrenade->Destroy();
 	}
 
-	if (IsLocallyControlled())
+	if (IsLocallyControlled() && CurrentGameUserWidget)
 	{
 		CurrentGameUserWidget->RemoveFromParent();
 	}
@@ -262,12 +282,9 @@ void AMultiShootGameCharacter::MoveForward(float Value)
 
 	AddMovementInput(GetActorForwardVector() * Value);
 
-	if (Value != 0)
+	if (bAimed && Value != 0.f)
 	{
-		if (bAimed)
-		{
-			Cast<APlayerController>(GetController())->ClientStartCameraShake(MovementCameraShakeClass);
-		}
+		PlayMovementCameraShake();
 	}
 }
 
@@ -280,9 +297,23 @@ void AMultiShootGameCharacter::MoveRight(float Value)
 
 	AddMovementInput(GetActorRightVector() * Value);
 
-	if (bAimed && Value != 0)
+	if (bAimed && Value != 0.f)
 	{
-		Cast<APlayerController>(GetController())->ClientStartCameraShake(MovementCameraShakeClass);
+		PlayMovementCameraShake();
+	}
+}
+
+void AMultiShootGameCharacter::PlayMovementCameraShake()
+{
+	if (MovementShakeCooldown > 0.f || !MovementCameraShakeClass)
+	{
+		return;
+	}
+
+	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
+	{
+		PlayerController->ClientStartCameraShake(MovementCameraShakeClass);
+		MovementShakeCooldown = 0.35f;
 	}
 }
 
@@ -414,14 +445,19 @@ void AMultiShootGameCharacter::Fire_Multicast_Implementation(FWeaponInfo WeaponI
 	switch (WeaponMode)
 	{
 	case EWeaponMode::MainWeapon:
-		WeaponMeshComponent = CurrentMainWeapon->GetWeaponMeshComponent();
+		WeaponMeshComponent = CurrentMainWeapon ? CurrentMainWeapon->GetWeaponMeshComponent() : nullptr;
 		break;
 	case EWeaponMode::SecondWeapon:
-		WeaponMeshComponent = CurrentSecondWeapon->GetWeaponMeshComponent();
+		WeaponMeshComponent = CurrentSecondWeapon ? CurrentSecondWeapon->GetWeaponMeshComponent() : nullptr;
 		break;
 	case EWeaponMode::ThirdWeapon:
-		WeaponMeshComponent = CurrentThirdWeapon->GetWeaponMeshComponent();
+		WeaponMeshComponent = CurrentThirdWeapon ? CurrentThirdWeapon->GetWeaponMeshComponent() : nullptr;
 		break;
+	}
+
+	if (!WeaponMeshComponent)
+	{
+		return;
 	}
 
 	if (WeaponInfo.FireSoundCue)
@@ -451,7 +487,10 @@ void AMultiShootGameCharacter::ThrowBulletShell_Server_Implementation(
 
 		AMultiShootGameBulletShell* BulletShell = GetWorld()->SpawnActor<AMultiShootGameBulletShell>(
 			BulletShellClass, BulletShellLocation, BulletShellRotation, SpawnParameters);
-		BulletShell->ThrowBulletShell_Server();
+		if (BulletShell)
+		{
+			BulletShell->ThrowBulletShell_Server();
+		}
 	}
 }
 
@@ -1062,11 +1101,27 @@ void AMultiShootGameCharacter::HandleWeaponMesh_Server_Implementation()
 
 void AMultiShootGameCharacter::HandleWeaponMesh_Multicast_Implementation()
 {
-	for (APlayerState* TempPlayerState : GetWorld()->GetGameState()->PlayerArray)
+	const AGameStateBase* CurrentGameState = GetWorld() ? GetWorld()->GetGameState() : nullptr;
+	if (!CurrentGameState)
+	{
+		return;
+	}
+
+	for (APlayerState* TempPlayerState : CurrentGameState->PlayerArray)
 	{
 		const AMultiShootGamePlayerState* CurrentPlayerState = Cast<AMultiShootGamePlayerState>(TempPlayerState);
-		const AMultiShootGameCharacter* CurrentCharacter = Cast<
-			AMultiShootGameCharacter>(CurrentPlayerState->GetPawn());
+		if (!CurrentPlayerState)
+		{
+			continue;
+		}
+
+		const AMultiShootGameCharacter* CurrentCharacter = Cast<AMultiShootGameCharacter>(CurrentPlayerState->GetPawn());
+		if (!CurrentCharacter || !CurrentCharacter->GetCurrentMainWeapon() || !CurrentCharacter->GetCurrentSecondWeapon() ||
+			!CurrentCharacter->GetCurrentThirdWeapon())
+		{
+			continue;
+		}
+
 		CurrentCharacter->GetCurrentMainWeapon()->GetWeaponMeshComponent()->SetSkeletalMesh(
 			CurrentPlayerState->GetMainWeaponMesh());
 		CurrentCharacter->GetCurrentSecondWeapon()->GetWeaponMeshComponent()->SetSkeletalMesh(
@@ -1106,6 +1161,10 @@ void AMultiShootGameCharacter::CheckWeaponInitialized()
 		GetPlayerState() && IsLocallyControlled())
 	{
 		AMultiShootGamePlayerState* TempPlayerState = Cast<AMultiShootGamePlayerState>(GetPlayerState());
+		if (!TempPlayerState)
+		{
+			return;
+		}
 		TempPlayerState->SetMainWeaponMesh_Server(CurrentMainWeapon->WeaponInfo.WeaponMesh);
 		TempPlayerState->SetSecondWeaponMesh_Server(CurrentSecondWeapon->WeaponInfo.WeaponMesh);
 		TempPlayerState->SetThirdWeaponMesh_Server(CurrentThirdWeapon->WeaponInfo.WeaponMesh);
@@ -1259,37 +1318,66 @@ void AMultiShootGameCharacter::Death_Server_Implementation()
 
 void AMultiShootGameCharacter::Death_Multicast_Implementation()
 {
-	CurrentFPSCamera->EndAim();
-	CurrentFPSCamera->InspectEnd();
+	if (CurrentFPSCamera)
+	{
+		CurrentFPSCamera->EndAim();
+		CurrentFPSCamera->InspectEnd();
+		CurrentFPSCamera->SetActorHiddenInGame(true);
+		CurrentFPSCamera->StopFire();
+	}
 
-	SpringArmComponent->SocketOffset = FVector(0, 90.f, 0);
+	if (SpringArmComponent)
+	{
+		SpringArmComponent->SocketOffset = FVector(0, 90.f, 0);
+	}
 
-	APlayerController* PlayerController = Cast<APlayerController>(GetController());
-	PlayerController->SetViewTargetWithBlend(this, 0.1f);
+	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
+	{
+		PlayerController->SetViewTargetWithBlend(this, 0.1f);
+	}
 
-	CurrentFPSCamera->SetActorHiddenInGame(true);
-	CurrentMainWeapon->SetActorHiddenInGame(false);
-	CurrentSecondWeapon->SetActorHiddenInGame(false);
-	CurrentThirdWeapon->SetActorHiddenInGame(false);
-	GetMesh()->SetHiddenInGame(false);
+	if (CurrentMainWeapon)
+	{
+		CurrentMainWeapon->SetActorHiddenInGame(false);
+		CurrentMainWeapon->StopFire();
+		CurrentMainWeapon->EnablePhysicsSimulate();
+	}
+	if (CurrentSecondWeapon)
+	{
+		CurrentSecondWeapon->SetActorHiddenInGame(false);
+		CurrentSecondWeapon->EnablePhysicsSimulate();
+	}
+	if (CurrentThirdWeapon)
+	{
+		CurrentThirdWeapon->SetActorHiddenInGame(false);
+		CurrentThirdWeapon->EnablePhysicsSimulate();
+	}
 
-	CurrentMainWeapon->StopFire();
-	CurrentFPSCamera->StopFire();
+	if (USkeletalMeshComponent* CharacterMesh = GetMesh())
+	{
+		CharacterMesh->SetHiddenInGame(false);
+		CharacterMesh->SetSimulatePhysics(true);
+		CharacterMesh->SetAllBodiesPhysicsBlendWeight(DeathRagdollWeight);
+		CharacterMesh->SetCollisionProfileName(FName("Ragdoll"));
+		if (UAnimInstance* AnimInstance = CharacterMesh->GetAnimInstance())
+		{
+			AnimInstance->StopAllMontages(0);
+		}
+	}
 
-	GetCharacterMovement()->SetMovementMode(EMovementMode::MOVE_None);
-	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	GetMovementComponent()->SetActive(false);
-
-	GetMesh()->SetSimulatePhysics(true);
-	GetMesh()->SetAllBodiesPhysicsBlendWeight(DeathRagdollWeight);
-	GetMesh()->SetCollisionProfileName(FName("Ragdoll"));
-	GetMesh()->GetAnimInstance()->StopAllMontages(0);
-
-	CurrentMainWeapon->EnablePhysicsSimulate();
-	CurrentSecondWeapon->EnablePhysicsSimulate();
-	CurrentThirdWeapon->EnablePhysicsSimulate();
-
-	DeathAudioComponent->Play();
+	if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+	{
+		Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->SetMovementMode(EMovementMode::MOVE_None);
+		Movement->SetActive(false);
+	}
+	if (DeathAudioComponent)
+	{
+		DeathAudioComponent->Play();
+	}
 }
 
 void AMultiShootGameCharacter::OnHealthChanged(UHealthComponent* OwningHealthComponent, float Health, float HealthDelta,
@@ -1301,7 +1389,13 @@ void AMultiShootGameCharacter::OnHealthChanged(UHealthComponent* OwningHealthCom
 		return;
 	}
 
-	Cast<APlayerController>(GetController())->ClientStartCameraShake(HitCameraShakeClass);
+	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
+	{
+		if (HitCameraShakeClass)
+		{
+			PlayerController->ClientStartCameraShake(HitCameraShakeClass);
+		}
+	}
 
 	if (Health <= 0.0f && !HealthComponent->bDied)
 	{
@@ -1320,7 +1414,15 @@ void AMultiShootGameCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	bMoving = GetCharacterMovement()->Velocity.Size() > 0;
+	if (MovementShakeCooldown > 0.f)
+	{
+		MovementShakeCooldown -= DeltaTime;
+	}
+
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		bMoving = Movement->Velocity.SizeSquared() > 0.f;
+	}
 
 	if (GetLocalRole() == ROLE_Authority)
 	{

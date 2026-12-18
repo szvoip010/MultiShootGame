@@ -8,7 +8,8 @@ public class MultiShootGameEditorTarget : TargetRules
 	public MultiShootGameEditorTarget(TargetInfo Target) : base(Target)
 	{
 		Type = TargetType.Editor;
-		DefaultBuildSettings = BuildSettingsVersion.V2;
+		DefaultBuildSettings = BuildSettingsVersion.V8;
+		CppStandard = CppStandardVersion.Cpp20;
 		ExtraModuleNames.Add("MultiShootGame");
 	}
 }
