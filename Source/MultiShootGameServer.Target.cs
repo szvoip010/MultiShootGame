@@ -8,7 +8,8 @@ public class MultiShootGameServerTarget : TargetRules
     public MultiShootGameServerTarget(TargetInfo Target) : base(Target)
 	{
 		Type = TargetType.Server;
-		DefaultBuildSettings = BuildSettingsVersion.V2;
+		DefaultBuildSettings = BuildSettingsVersion.V8;
+		CppStandard = CppStandardVersion.Cpp20;
 		ExtraModuleNames.Add("MultiShootGame");
 	}
 }

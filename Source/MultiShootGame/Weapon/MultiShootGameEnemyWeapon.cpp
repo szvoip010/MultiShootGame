@@ -6,7 +6,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Particles/ParticleSystemComponent.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
-#include "Engine/Public/TimerManager.h"
+#include "TimerManager.h"
 #include "MultiShootGame/MultiShootGame.h"
 
 // Sets default values

@@ -32,10 +32,12 @@ public:
 		const FSlateFontInfo TitleFont = MakeEnglishUIFont(24);
 		const FSlateFontInfo BodyFont = MakeEnglishUIFont(16);
 		const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"));
+		SetVisibility(EVisibility::SelfHitTestInvisible);
 
 		ChildSlot
 		[
 			SNew(SOverlay)
+			.Visibility(EVisibility::SelfHitTestInvisible)
 			+ SOverlay::Slot()
 			.HAlign(HAlign_Right)
 			.VAlign(VAlign_Top)

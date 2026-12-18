@@ -5,7 +5,7 @@
 #include "Framework/Text/TextLayout.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBox.h"
-#include "Widgets/Layout/SOverlay.h"
+#include "Widgets/SOverlay.h"
 #include "Widgets/SBoxPanel.h"
 
 void SEnglishLearnHud::Construct(const FArguments& InArgs, TWeakObjectPtr<AEnglishLearnGameMode> InGameMode)

@@ -220,7 +220,7 @@ namespace
 						continue;
 					}
 
-					auto ReadString = [](const TSharedPtr<FJsonObject>& Object, const TCHAR* Field)
+					auto ReadWordString = [](const TSharedPtr<FJsonObject>& Object, const TCHAR* Field)
 					{
 						FString Value;
 						if (Object.IsValid())
@@ -231,10 +231,10 @@ namespace
 					};
 
 					FEnglishWord Word;
-					Word.Word = ReadString(WordObject, TEXT("word")).TrimStartAndEnd();
-					Word.Meaning = ReadString(WordObject, TEXT("meaning")).TrimStartAndEnd();
-					Word.Sentence = ReadString(WordObject, TEXT("sentence")).TrimStartAndEnd();
-					Word.SentenceMeaning = ReadString(WordObject, TEXT("sentenceMeaning")).TrimStartAndEnd();
+					Word.Word = ReadWordString(WordObject, TEXT("word")).TrimStartAndEnd();
+					Word.Meaning = ReadWordString(WordObject, TEXT("meaning")).TrimStartAndEnd();
+					Word.Sentence = ReadWordString(WordObject, TEXT("sentence")).TrimStartAndEnd();
+					Word.SentenceMeaning = ReadWordString(WordObject, TEXT("sentenceMeaning")).TrimStartAndEnd();
 					if (!Word.Word.IsEmpty() && !Word.Meaning.IsEmpty())
 					{
 						Level.Words.Add(Word);

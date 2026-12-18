@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Containers/Ticker.h"
 #include "EnglishVocabulary.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Widgets/SWidget.h"
@@ -33,7 +34,7 @@ private:
 
 	FEnglishVocabularySet Vocabulary;
 	TSharedPtr<SWidget> EntryWidget;
-	FDelegateHandle TickerHandle;
+	FTSTicker::FDelegateHandle TickerHandle;
 	FDelegateHandle MapLoadedHandle;
 	int32 PendingLevel = 0;
 	bool bExpanded = true;
